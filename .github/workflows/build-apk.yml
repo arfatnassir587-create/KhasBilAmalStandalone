@@ -29,8 +29,12 @@ jobs:
           accept-android-sdk-licenses: true
           packages: platform-tools
 
-      - name: Init Capacitor Android App
+      - name: Prepare Web Dir & Init Capacitor
         run: |
+          mkdir -p www
+          if [ ! -f www/index.html ]; then
+            echo "<!DOCTYPE html><html><head><meta charset='utf-8'><title>خاص بالعمل</title></head><body><h3>خاص بالعمل</h3><p>جاري الاتصال بالخادم المحلي على المنفذ 5060...</p></body></html>" > www/index.html
+          fi
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init "خاص بالعمل" "com.khasbilamal.standalone.v2" --web-dir www
@@ -41,16 +45,20 @@ jobs:
           node -e '
             const fs = require("fs");
             const stringsPath = "android/app/src/main/res/values/strings.xml";
-            let s = fs.readFileSync(stringsPath, "utf8");
-            s = s.replace(/app_name">[^<]+</, "app_name\">خاص بالعمل<");
-            fs.writeFileSync(stringsPath, s);
+            if (fs.existsSync(stringsPath)) {
+              let s = fs.readFileSync(stringsPath, "utf8");
+              s = s.replace(/(<string name="app_name">)[^<]*(<\/string>)/, "$1خاص بالعمل$2");
+              fs.writeFileSync(stringsPath, s, "utf8");
+            }
 
             const manifestPath = "android/app/src/main/AndroidManifest.xml";
-            let m = fs.readFileSync(manifestPath, "utf8");
-            if (!m.includes("usesCleartextTraffic")) {
-              m = m.replace("<application", "<application android:usesCleartextTraffic=\"true\"");
+            if (fs.existsSync(manifestPath)) {
+              let m = fs.readFileSync(manifestPath, "utf8");
+              if (!m.includes("usesCleartextTraffic")) {
+                m = m.replace(/<application(\s|>)/, "<application android:usesCleartextTraffic=\"true\"$1");
+              }
+              fs.writeFileSync(manifestPath, m, "utf8");
             }
-            fs.writeFileSync(manifestPath, m);
           '
 
       - name: Fix Kotlin Duplicates
@@ -67,13 +75,21 @@ configurations.all {
 GRADLE
 
       - name: Build Debug APK
+        id: build_apk
         run: |
           cd android
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace | tee ../gradle-build.log
+
+      - name: Upload Build Log on Failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-failure-log
+          path: gradle-build.log
 
       - name: Upload APK Artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: Khas-Bil-Amal-Standalone-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
-# trigger build
