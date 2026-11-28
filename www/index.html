@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>خاص بالعمل</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    body { margin: 0; font-family: sans-serif; background: #0f172a; color: #f8fafc; display: flex; align-items: center; justify-content: center; min-height: 100vh; text-align: center; padding: 20px; }
+    .box { max-width: 420px; background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 24px; }
+    button { margin-top: 14px; padding: 10px 18px; border: none; border-radius: 8px; background: #0284c7; color: #fff; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>خاص بالعمل</h2>
+    <p id="status">جاري الاتصال بالخادم المحلي على المنفذ 5060...</p>
+    <button onclick="checkAndGo()">فتح التطبيق</button>
+  </div>
+  <script>
+    const targetUrl = "http://127.0.0.1:5060/";
+    async function checkAndGo() {
+      const st = document.getElementById("status");
+      try {
+        const res = await fetch(targetUrl, { cache: "no-store" });
+        if (res.ok) {
+          window.location.replace(targetUrl);
+          return;
+        }
+      } catch (_) {}
+      st.textContent = "تأكد من تشغيل خدمة التطبيق في Termux على المنفذ 5060 ثم اضغط فتح التطبيق.";
+    }
+    checkAndGo();
+    setTimeout(checkAndGo, 2000);
+  </script>
+</body>
+</html>

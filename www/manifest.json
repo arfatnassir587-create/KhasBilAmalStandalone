@@ -1,0 +1,10 @@
+{
+  "name": "خاص بالعمل",
+  "short_name": "خاص بالعمل",
+  "start_url": "http://127.0.0.1:5060/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0284c7",
+  "dir": "rtl",
+  "lang": "ar"
+}

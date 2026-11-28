@@ -1,0 +1,62 @@
+name: Build Standalone APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Init Capacitor Android App
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "خاص بالعمل" "com.khasbilamal.standalone.v2" --web-dir www
+          npx cap add android
+
+      - name: Configure Cleartext & App Name
+        run: |
+          node -e '
+            const fs = require("fs");
+            const stringsPath = "android/app/src/main/res/values/strings.xml";
+            let s = fs.readFileSync(stringsPath, "utf8");
+            s = s.replace(/>خاص بالعمل</g, ">خاص بالعمل<").replace(/app_name">[^<]+</, "app_name\">خاص بالعمل<");
+            fs.writeFileSync(stringsPath, s);
+
+            const manifestPath = "android/app/src/main/AndroidManifest.xml";
+            let m = fs.readFileSync(manifestPath, "utf8");
+            if (!m.includes("usesCleartextTraffic")) {
+              m = m.replace("<application", "<application android:usesCleartextTraffic=\"true\"");
+            }
+            fs.writeFileSync(manifestPath, m);
+          '
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Khas-Bil-Amal-Standalone-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
