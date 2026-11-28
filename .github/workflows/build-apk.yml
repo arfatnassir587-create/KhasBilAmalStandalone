@@ -36,7 +36,7 @@ jobs:
           npx cap init "خاص بالعمل" "com.khasbilamal.standalone.v2" --web-dir www
           npx cap add android
 
-      - name: Configure Cleartext & App Name
+      - name: Configure Cleartext, App Name & Kotlin Duplicates
         run: |
           node -e '
             const fs = require("fs");
@@ -51,6 +51,22 @@ jobs:
               m = m.replace("<application", "<application android:usesCleartextTraffic=\"true\"");
             }
             fs.writeFileSync(manifestPath, m);
+
+            const gradlePath = "android/app/build.gradle";
+            let g = fs.readFileSync(gradlePath, "utf8");
+            const fixBlock = `
+configurations.all {
+    resolutionStrategy {
+        force "org.jetbrains.kotlin:kotlin-stdlib:1.8.22"
+        force "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22"
+        force "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22"
+    }
+}
+`;
+            if (!g.includes("kotlin-stdlib-jdk8:1.8.22")) {
+              g = g + "\n" + fixBlock;
+            }
+            fs.writeFileSync(gradlePath, g);
           '
 
       - name: Build Debug APK
